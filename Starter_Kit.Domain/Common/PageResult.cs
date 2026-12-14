@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Starter_Kit.Domain.Common;
+﻿namespace Starter_Kit.Domain.Common;
 
 public class PageResult<T>
 {
