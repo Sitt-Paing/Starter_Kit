@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore.Storage;
-using Starter_Kit.Application.Interfaces.Repository.Base;
+using Starter_Kit.Application.Interfaces.Repository;
 using Starter_Kit.Infrastructure.Persistence.Context;
 using System.Collections.Concurrent;
 
