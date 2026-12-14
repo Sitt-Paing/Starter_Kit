@@ -3,7 +3,7 @@ using Starter_Kit.Application.Interfaces.Repository;
 using Starter_Kit.Infrastructure.Persistence.Context;
 using System.Collections.Concurrent;
 
-namespace Starter_Kit.Infrastructure.Persistence.Repositories.Base;
+namespace Starter_Kit.Infrastructure.Persistence.Repositories;
 
 public class UnitOfWork(ApplicationDbContext context) : IUnitOfWork
 {
