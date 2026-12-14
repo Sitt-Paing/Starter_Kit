@@ -9,10 +9,10 @@
 
 | Layer | Existing Files | Status |
 |---|---|---|
-| **Domain** | `Common/BaseEntity.cs`, `Common/BaseAuditableEntity.cs`, `Common/PageResult.cs` | Core base classes created (Phase 2 enhancements pending) |
-| **Application** | `Interfaces/Repository/Base/IRepositoryBase.cs`, `Interfaces/Repository/Base/IUnitOfWork.cs` | Phase 1 complete |
-| **Infrastructure** | `Persistence/Context/ApplicationDbContext.cs`, `Persistence/Repositories/Base/RepositoryBase.cs`, `Persistence/Repositories/Base/UnitOfWork.cs` | Phase 1 complete (Interceptor & DI pending) |
-| **Api** | `Middlewares/GlobalExceptionHandler.cs`, `Program.cs` (`MapOpenApi` + `Scalar`) | Exception middleware created (Wrapper & wiring pending) |
+| **Domain** | `Common/BaseEntity.cs`, `Common/BaseAuditableEntity.cs`, `Common/PageResult.cs` | Phase 2 complete |
+| **Application** | `Interfaces/Repository/IRepositoryBase.cs`, `Interfaces/Repository/IUnitOfWork.cs`, `Interfaces/ICurrentUserService.cs`, `DependencyInjection.cs` | Phase 1 & 2 complete |
+| **Infrastructure** | `Persistence/Context/ApplicationDbContext.cs`, `Persistence/Interceptors/AuditableEntityInterceptor.cs`, `Persistence/Repositories/RepositoryBase.cs`, `Persistence/Repositories/UnitOfWork.cs`, `DependencyInjection.cs` | Phase 1 & 2 complete |
+| **Api** | `Middlewares/GlobalExceptionHandler.cs`, `Services/CurrentUserService.cs`, `Program.cs` (`MapOpenApi` + `Scalar` + DI) | Phase 2 complete (Phase 3 middlewares pending) |
 | **Docs** | `Scalar.AspNetCore` mapped at `/docs/scalar` | XML docs & `README.md` pending |
 
 ---
@@ -20,38 +20,35 @@
 ## Phase 1: Fixed Generic Repository & Unit of Work *(Completed)*
 
 - [x] **1.1 Align `IRepositoryBase<T>` & `RepositoryBase<T>`**
-  - `Starter_Kit.Application/Interfaces/Repository/Base/IRepositoryBase.cs`
-  - `Starter_Kit.Infrastructure/Persistence/Repositories/Base/RepositoryBase.cs`
+  - `Starter_Kit.Application/Interfaces/Repository/IRepositoryBase.cs`
+  - `Starter_Kit.Infrastructure/Persistence/Repositories/RepositoryBase.cs`
   - Removed `abstract` from `RepositoryBase<T>` so it works as a fixed generic repository without per-feature subclasses.
   - Standardized `disabledTracking` naming, `GetFirstAsync` nullable predicate, required `orderBy` on `GetLastAsync`, and `GetPagedAsync` returning `PageResult<T>`.
   - Fixed `GetDynamicAsync` connection lifecycle (`await using` + `try/finally`) and let errors bubble to `GlobalExceptionHandler`.
   - Updated `GetFromSqlInterpolatedAsync` to use `.FromSql(sql)` (EF Core 11).
 - [x] **1.2 Create `IUnitOfWork`**
-  - `Starter_Kit.Application/Interfaces/Repository/Base/IUnitOfWork.cs`
+  - `Starter_Kit.Application/Interfaces/Repository/IUnitOfWork.cs`
   - Generic `Repository<T>()`, `SaveAsync(CancellationToken)`, `BeginTransactionAsync`, `CommitTransactionAsync`, `RollbackTransactionAsync`.
 - [x] **1.3 Create `UnitOfWork`**
-  - `Starter_Kit.Infrastructure/Persistence/Repositories/Base/UnitOfWork.cs`
+  - `Starter_Kit.Infrastructure/Persistence/Repositories/UnitOfWork.cs`
   - Caches `RepositoryBase<T>` instances per scope using `ConcurrentDictionary<Type, object>` on a shared `ApplicationDbContext`.
 
 ---
 
-## Phase 2: Simple DDD, Auto-Audit Interceptor & DI Setup
+## Phase 2: Simple DDD, Auto-Audit Interceptor & DI Setup *(Completed)*
 
-- [ ] **2.1 Minimal Domain Enhancements (`Starter_Kit.Domain`)**
-  - Create `Common/IAuditableEntity.cs` (non-generic interface for EF Core `ChangeTracker` inspection).
-  - Update `Common/BaseAuditableEntity.cs` to implement `IAuditableEntity` and add `public bool IsDeleted { get; set; }`.
-  - Update `Common/PageResult.cs` with computed properties: `TotalPages`, `HasPreviousPage`, `HasNextPage`.
-  - *(Optional)* Create `Common/ValueObject.cs` for immutable value objects.
-- [ ] **2.2 Current User Contract & Service**
-  - Create `Starter_Kit.Application/Interfaces/ICurrentUserService.cs` (`UserId`, `UserName`).
-  - Create `Starter_Kit.Api/Services/CurrentUserService.cs` using `IHttpContextAccessor`.
-- [ ] **2.3 Auditable Entity Interceptor & DbContext (`Starter_Kit.Infrastructure`)**
-  - Create `Persistence/Interceptors/AuditableEntityInterceptor.cs` (`SaveChangesInterceptor` to auto-populate `CreatedOn/By`, `UpdatedOn/By`, and handle soft-delete `DeletedOn/By` + `IsDeleted`).
-  - Update `Persistence/Context/ApplicationDbContext.cs` to auto-apply `IEntityTypeConfiguration<>` from assembly and apply global soft-delete query filter (`!e.IsDeleted`) on `IAuditableEntity`.
-- [ ] **2.4 Layer Dependency Injection & Configuration**
-  - Create `Starter_Kit.Application/DependencyInjection.cs` (`AddApplication()`).
-  - Create `Starter_Kit.Infrastructure/DependencyInjection.cs` (`AddInfrastructure(IConfiguration)` registering `ApplicationDbContext`, `AuditableEntityInterceptor`, `IRepositoryBase<>`, `IUnitOfWork`).
-  - Add `"ConnectionStrings": { "DefaultConnection": "..." }` in `Starter_Kit.Api/appsettings.json`.
+- [x] **2.1 Domain Base Classes (`Starter_Kit.Domain`)**
+  - Kept existing `Common/BaseEntity.cs`, `Common/BaseAuditableEntity.cs` (`CreatedOn/By`, `UpdatedOn/By`, `DeletedOn/By`), and `Common/PageResult.cs` (`Items`, `TotalRecords`, `PageNumber`, `PageSize`).
+- [x] **2.2 Current User Contract & Service**
+  - Created `Starter_Kit.Application/Interfaces/ICurrentUserService.cs` (`UserId`, `UserName`).
+  - Created `Starter_Kit.Api/Services/CurrentUserService.cs` using `IHttpContextAccessor`.
+- [x] **2.3 Auditable Entity Interceptor & DbContext (`Starter_Kit.Infrastructure`)**
+  - Created `Persistence/Interceptors/AuditableEntityInterceptor.cs` (`SaveChangesInterceptor` checking EF property metadata via `SetIfMissing`/`SetIfExists`/`ProtectIfExists` — handles `CreatedOn/By`, `UpdatedOn/By`, and `DeletedOn/By` soft-delete cleanly for both Code-First and DB-First `Scaffold-DbContext` entities).
+  - Updated `Persistence/Context/ApplicationDbContext.cs` (`ApplyConfigurationsFromAssembly`).
+- [x] **2.4 Layer Dependency Injection & Configuration**
+  - Created `Starter_Kit.Application/DependencyInjection.cs` (`AddApplication()`).
+  - Created `Starter_Kit.Infrastructure/DependencyInjection.cs` (`AddInfrastructure(IConfiguration)` registering `AuditableEntityInterceptor`, `ApplicationDbContext`, `IRepositoryBase<>`, `IUnitOfWork`).
+  - Added `"ConnectionStrings": { "DefaultConnection": "..." }` in `Starter_Kit.Api/appsettings.json` and wired DI in `Starter_Kit.Api/Program.cs`.
 
 ---
 
