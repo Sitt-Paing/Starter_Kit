@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
-using Starter_Kit.Application.Interfaces.Repository.Base;
+using Starter_Kit.Application.Interfaces.Repository;
 using Starter_Kit.Domain.Common;
 using Starter_Kit.Infrastructure.Persistence.Context;
 using System.Data;
