@@ -8,7 +8,7 @@ using System.Data.Common;
 using System.Dynamic;
 using System.Linq.Expressions;
 
-namespace Starter_Kit.Infrastructure.Persistence.Repositories.Base;
+namespace Starter_Kit.Infrastructure.Persistence.Repositories;
 
 public class RepositoryBase<T>(ApplicationDbContext context) : IRepositoryBase<T> where T : class
 {
