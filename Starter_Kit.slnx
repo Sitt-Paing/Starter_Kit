@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Starter_Kit.Api/Starter_Kit.Api.csproj" />
+    <Project Path="Starter_Kit.Application/Starter_Kit.Application.csproj" />
+    <Project Path="Starter_Kit.Domain/Starter_Kit.Domain.csproj" />
+    <Project Path="Starter_Kit.Infrastructure/Starter_Kit.Infrastructure.csproj" />
+  </Folder>
+</Solution>
