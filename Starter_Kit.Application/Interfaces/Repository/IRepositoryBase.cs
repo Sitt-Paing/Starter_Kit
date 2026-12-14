@@ -2,7 +2,7 @@
 using Starter_Kit.Domain.Common;
 using System.Linq.Expressions;
 
-namespace Starter_Kit.Application.Interfaces.Repository.Base;
+namespace Starter_Kit.Application.Interfaces.Repository;
 
 public interface IRepositoryBase<T> where T : class
 {
