@@ -33,6 +33,8 @@ app.UseHttpsRedirection();
 
 app.UseMiddleware<ResponseWrapperMiddleware>();
 
+app.UseAuthentication();
+
 app.UseAuthorization();
 
 app.MapControllers();
