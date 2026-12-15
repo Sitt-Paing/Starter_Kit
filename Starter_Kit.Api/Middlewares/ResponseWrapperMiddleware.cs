@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.WebUtilities;
 using Starter_Kit.Api.Common;
 using System.Text.Json;
 
@@ -135,7 +136,9 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
         StatusCodes.Status403Forbidden => "Forbidden.",
         StatusCodes.Status404NotFound => "Not found.",
         StatusCodes.Status409Conflict => "Conflict.",
-        StatusCodes.Status500InternalServerError => "An unexpected error occurred.",
-        _ => statusCode is >= 200 and < 300 ? "Success" : "Request failed."
+        StatusCodes.Status500InternalServerError => "An unexpected error occurred. Please try again later.",
+        _ => statusCode is >= 200 and < 300
+            ? "Success"
+            : ReasonPhrases.GetReasonPhrase(statusCode) is { Length: > 0 } phrase ? phrase : "Request failed."
     };
 }
