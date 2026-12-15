@@ -12,7 +12,7 @@
 | **Domain** | `Common/BaseEntity.cs`, `Common/BaseAuditableEntity.cs`, `Common/PageResult.cs` | Phase 2 complete |
 | **Application** | `Interfaces/Repository/IRepositoryBase.cs`, `Interfaces/Repository/IUnitOfWork.cs`, `Interfaces/ICurrentUserService.cs`, `DependencyInjection.cs` | Phase 1 & 2 complete |
 | **Infrastructure** | `Persistence/Context/ApplicationDbContext.cs`, `Persistence/Interceptors/AuditableEntityInterceptor.cs`, `Persistence/Repositories/RepositoryBase.cs`, `Persistence/Repositories/UnitOfWork.cs`, `DependencyInjection.cs` | Phase 1 & 2 complete |
-| **Api** | `Middlewares/GlobalExceptionHandler.cs`, `Services/CurrentUserService.cs`, `Program.cs` (`MapOpenApi` + `Scalar` + DI) | Phase 2 complete (Phase 3 middlewares pending) |
+| **Api** | `Common/ApiResponse.cs`, `Common/HttpContextExtensions.cs`, `Middlewares/GlobalExceptionHandler.cs`, `Middlewares/ResponseWrapperMiddleware.cs`, `Services/CurrentUserService.cs`, `Program.cs` | Phase 2 & 3 complete |
 | **Docs** | `Scalar.AspNetCore` mapped at `/docs/scalar` | XML docs & `README.md` pending |
 
 ---
@@ -52,17 +52,18 @@
 
 ---
 
-## Phase 3: GlobalExceptionHandler & Response Interceptor Middleware (`Starter_Kit.Api`)
+## Phase 3: GlobalExceptionHandler & Response Interceptor Middleware (`Starter_Kit.Api`) *(Completed)*
 
-- [ ] **3.1 Finalize `Middlewares/GlobalExceptionHandler.cs`**
-  - Keep standard built-in exception mapping (e.g., `KeyNotFoundException` -> 404, `ArgumentException` / `InvalidOperationException` -> 400, `UnauthorizedAccessException` -> 401, unhandled -> 500).
-  - Ensure JSON response format matches `ResponseWrapperMiddleware` (`{ success, code, data, message }`).
-  - Hide sensitive exception details in Production while showing details in Development.
-- [ ] **3.2 Create `Middlewares/ResponseWrapperMiddleware.cs`**
-  - Intercept controller JSON responses and automatically wrap raw DTOs into `{ success = true, code = statusCode, data = ..., message = "Success" }` so controllers never use `DefaultResponseModel`.
-  - Skip paths/conditions: `/openapi`, `/docs/scalar`, non-JSON content types (files/streams), `204 NoContent`, and error responses (`StatusCode >= 400`).
-- [ ] **3.3 Wire Pipeline Order in `Program.cs`**
-  1. `app.UseMiddleware<GlobalExceptionHandler>();` *(must be above `ResponseWrapperMiddleware`)*
+- [x] **3.1 Finalize `Middlewares/GlobalExceptionHandler.cs`**
+  - Mapped built-in .NET exceptions (`KeyNotFoundException` -> 404, `ArgumentException` / `InvalidOperationException` -> 400, `UnauthorizedAccessException` -> 401, unhandled -> 500).
+  - Unified `{ success, code, data, message }` response format via `Common/ApiResponse.cs` using `System.Text.Json` (camelCase).
+  - Hides internal 500 exception details in Production while showing details in Development.
+- [x] **3.2 Create `Middlewares/ResponseWrapperMiddleware.cs` & `Common/HttpContextExtensions.cs`**
+  - Automatically wraps controller responses into `{ success, code, data, message }` so controllers never use `DefaultResponseModel`.
+  - Dynamic `message` priority: optional `HttpContext.SetResponseMessage(...)` -> plain text / string / `ProblemDetails.title` -> HTTP status code default message.
+  - Skips `/openapi`, `/docs`, `/scalar`, `/swagger`, `204 NoContent`, `304 NotModified`, and binary/file/HTML responses.
+- [x] **3.3 Wire Pipeline Order in `Program.cs`**
+  1. `app.UseMiddleware<GlobalExceptionHandler>();` *(outer-most)*
   2. `if (app.Environment.IsDevelopment()) { app.MapOpenApi(); app.MapScalarApiReference("/docs/scalar"); }`
   3. `app.UseHttpsRedirection();`
   4. `app.UseMiddleware<ResponseWrapperMiddleware>();`
