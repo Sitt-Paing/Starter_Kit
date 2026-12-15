@@ -1,4 +1,5 @@
 using Scalar.AspNetCore;
+using Starter_Kit.Api.Middlewares;
 using Starter_Kit.Api.Services;
 using Starter_Kit.Application;
 using Starter_Kit.Application.Interfaces;
@@ -20,6 +21,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseMiddleware<GlobalExceptionHandler>();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -27,6 +30,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseMiddleware<ResponseWrapperMiddleware>();
 
 app.UseAuthorization();
 
