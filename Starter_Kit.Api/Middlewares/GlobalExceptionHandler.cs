@@ -1,12 +1,12 @@
-﻿using Starter_Kit.Api.Common;
+﻿using Microsoft.EntityFrameworkCore;
+using Starter_Kit.Api.Common;
 using System.Text.Json;
 
 namespace Starter_Kit.Api.Middlewares;
 
 public class GlobalExceptionHandler(
     RequestDelegate next,
-    ILogger<GlobalExceptionHandler> logger,
-    IHostEnvironment env)
+    ILogger<GlobalExceptionHandler> logger)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -21,12 +21,12 @@ public class GlobalExceptionHandler(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
+            logger.LogError(ex, "TraceId: {TraceId} | Unhandled exception: {Message}", context.TraceIdentifier, ex.Message);
             await HandleExceptionAsync(context, ex);
         }
     }
 
-    private async Task HandleExceptionAsync(HttpContext context, Exception ex)
+    private static async Task HandleExceptionAsync(HttpContext context, Exception ex)
     {
         if (context.Response.HasStarted)
         {
@@ -35,11 +35,27 @@ public class GlobalExceptionHandler(
 
         (int statusCode, string message) = ex switch
         {
-            KeyNotFoundException => (StatusCodes.Status404NotFound, ex.Message),
-            ArgumentException or InvalidOperationException => (StatusCodes.Status400BadRequest, ex.Message),
-            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, ex.Message),
-            _ => (StatusCodes.Status500InternalServerError,
-                  env.IsDevelopment() ? ex.Message : "An unexpected error occurred.")
+            KeyNotFoundException => (
+                StatusCodes.Status404NotFound,
+                string.IsNullOrWhiteSpace(ex.Message) ? "The requested resource was not found." : ex.Message),
+            ArgumentException => (
+                StatusCodes.Status400BadRequest,
+                string.IsNullOrWhiteSpace(ex.Message) ? "Invalid request." : ex.Message),
+            UnauthorizedAccessException => (
+                StatusCodes.Status401Unauthorized,
+                "You are not authorized to access this resource."),
+            DbUpdateConcurrencyException => (
+                StatusCodes.Status409Conflict,
+                "The record was modified by another user. Please refresh and try again."),
+            DbUpdateException => (
+                StatusCodes.Status409Conflict,
+                "Unable to save changes due to a data conflict."),
+            TimeoutException => (
+                StatusCodes.Status504GatewayTimeout,
+                "The request timed out. Please try again."),
+            _ => (
+                StatusCodes.Status500InternalServerError,
+                "An unexpected error occurred. Please try again later.")
         };
 
         context.Response.Clear();
