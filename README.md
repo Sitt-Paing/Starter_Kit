@@ -92,12 +92,13 @@ Client Request
 <br/>
 
 ### Step 1: Database Connection String ပြင်ပါ
-`Starter_Kit.Api/appsettings.json` ထဲရှိ `DefaultConnection` ကို မိမိ SQL Server database အတိုင်း ပြင်ပါ:
+`Starter_Kit.Api/appsettings.json` ထဲရှိ `DefaultConnection` ကို မိမိ SQL Server database (Username &amp; Password) အတိုင်း ပြင်ပါ:
 ```json
 "ConnectionStrings": {
-  "DefaultConnection": "Server=.;Database=your_dbname;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;"
+  "DefaultConnection": "Server=.;Database=your_dbname;User Id=your_username;Password=your_password;MultipleActiveResultSets=true;TrustServerCertificate=True;"
 }
 ```
+*(Windows Auth သုံးမည်ဆိုပါက `User Id=...;Password=...;` အစား `Trusted_Connection=True;` ပြောင်းသုံးနိုင်ပြီး၊ တကယ့် password ကို Git ထဲ မပါစေရန် `dotnet user-secrets set "ConnectionStrings:DefaultConnection" "..." --project Starter_Kit.Api` ဖြင့်လည်း သိမ်းနိုင်ပါသည်။)*
 
 ### Step 2: JWT SecretKey ကို `dotnet user-secrets` ဖြင့် ထည့်ပါ *(မဖြစ်မနေ)*
 `appsettings.json` ထဲတွင် `SecretKey` ကို Git ထဲ မပါစေရန် အလွတ် `""` ထားထားပါသည်။ Development တွင် `user-secrets` ဖြင့် အနည်းဆုံး **32 characters** ရှိသော key ထည့်ပေးရပါမည်:
