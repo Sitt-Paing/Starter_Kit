@@ -43,7 +43,7 @@ public class GlobalExceptionHandler(
                 string.IsNullOrWhiteSpace(ex.Message) ? "Invalid request." : ex.Message),
             UnauthorizedAccessException => (
                 StatusCodes.Status401Unauthorized,
-                "You are not authorized to access this resource."),
+                string.IsNullOrWhiteSpace(ex.Message) ? "You are not authorized to access this resource." : ex.Message),
             DbUpdateConcurrencyException => (
                 StatusCodes.Status409Conflict,
                 "The record was modified by another user. Please refresh and try again."),
