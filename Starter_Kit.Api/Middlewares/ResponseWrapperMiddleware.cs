@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.WebUtilities;
 using Starter_Kit.Api.Common;
+using Starter_Kit.Api.Common.Extensions;
 using System.Text.Json;
 
 namespace Starter_Kit.Api.Middlewares;
