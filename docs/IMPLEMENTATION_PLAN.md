@@ -13,7 +13,7 @@
 | **Application** | `Interfaces/Repository/IRepositoryBase.cs`, `Interfaces/Repository/IUnitOfWork.cs`, `Interfaces/ICurrentUserService.cs`, `DependencyInjection.cs` | Phase 1 & 2 complete |
 | **Infrastructure** | `Persistence/Context/ApplicationDbContext.cs`, `Persistence/Interceptors/AuditableEntityInterceptor.cs`, `Persistence/Repositories/RepositoryBase.cs`, `Persistence/Repositories/UnitOfWork.cs`, `DependencyInjection.cs` | Phase 1 & 2 complete |
 | **Api** | `Common/ApiResponse.cs`, `Common/HttpContextExtensions.cs`, `Middlewares/GlobalExceptionHandler.cs`, `Middlewares/ResponseWrapperMiddleware.cs`, `Services/CurrentUserService.cs`, `Program.cs` | Phase 2 & 3 complete |
-| **Docs** | `Scalar.AspNetCore` mapped at `/docs/scalar` | XML docs & `README.md` pending |
+| **Docs** | `Scalar.AspNetCore` mapped at `/docs/scalar`, XML docs enabled, `README.md`, `docs/IMPLEMENTATION_PLAN.md` | Phase 5 complete |
 
 ---
 
@@ -55,9 +55,9 @@
 ## Phase 3: GlobalExceptionHandler & Response Interceptor Middleware (`Starter_Kit.Api`) *(Completed)*
 
 - [x] **3.1 Finalize `Middlewares/GlobalExceptionHandler.cs`**
-  - Mapped built-in .NET exceptions (`KeyNotFoundException` -> 404, `ArgumentException` / `InvalidOperationException` -> 400, `UnauthorizedAccessException` -> 401, unhandled -> 500).
+  - Mapped built-in exceptions (`KeyNotFoundException` -> 404, `ArgumentException` -> 400, `UnauthorizedAccessException` -> 401, `DbUpdateConcurrencyException` / `DbUpdateException` -> 409, `TimeoutException` -> 504, unhandled -> 500).
   - Unified `{ success, code, data, message }` response format via `Common/ApiResponse.cs` using `System.Text.Json` (camelCase).
-  - Hides internal 500 exception details in Production while showing details in Development.
+  - Always returns short, user-friendly messages to clients while logging full technical details + `TraceId` to `ILogger`.
 - [x] **3.2 Create `Middlewares/ResponseWrapperMiddleware.cs` & `Common/HttpContextExtensions.cs`**
   - Automatically wraps controller responses into `{ success, code, data, message }` so controllers never use `DefaultResponseModel`.
   - Dynamic `message` priority: optional `HttpContext.SetResponseMessage(...)` -> plain text / string / `ProblemDetails.title` -> HTTP status code default message.
@@ -87,14 +87,11 @@
 
 ---
 
-## Phase 5: Documentation
+## Phase 5: Documentation *(Completed)*
 
-- [ ] **5.1 XML Documentation Comments**
-  - Enable `<GenerateDocumentationFile>true</GenerateDocumentationFile>` in `Starter_Kit.Api.csproj` (and `Application` if needed) so XML summaries appear in OpenAPI / Scalar UI.
+- [x] **5.1 XML Documentation Comments**
+  - Enabled `<GenerateDocumentationFile>true</GenerateDocumentationFile>` (with `NoWarn` `1591`) in `Starter_Kit.Api/Starter_Kit.Api.csproj` so XML summaries appear in OpenAPI / Scalar UI.
 - [ ] **5.2 OpenAPI Response Transformer *(Optional)***
-  - Add an `IOpenApiOperationTransformer` so Scalar UI documents the wrapped `{ success, code, data, message }` response schema rather than only the raw DTO.
-- [ ] **5.3 Root `README.md`**
-  - Architecture overview & dependency rules
-  - Folder structure guide
-  - Local setup, EF Core migration commands, and Scalar docs URL (`/docs/scalar`)
-  - Step-by-step guide for adding a new feature
+  - Can be added later via `IOpenApiOperationTransformer` if wrapped `{ success, code, data, message }` schema documentation is needed in Scalar UI.
+- [x] **5.3 Root `README.md`**
+  - Created `README.md` with architecture overview, folder structure, Code-First & DB-First (`Scaffold-DbContext`) workflows, feature guide, response format, and exception mapping table.
