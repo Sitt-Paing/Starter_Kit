@@ -10,9 +10,9 @@ using System.Linq.Expressions;
 
 namespace Starter_Kit.Infrastructure.Persistence.Repositories;
 
-public class RepositoryBase<T>(ApplicationDbContext context) : IRepositoryBase<T> where T : class
+public class RepositoryBase<T>(StarterKitDbContext context) : IRepositoryBase<T> where T : class
 {
-    protected ApplicationDbContext Context { get; } = context;
+    protected StarterKitDbContext Context { get; } = context;
 
     public IReadOnlyList<T> Get()
         => [.. Context.Set<T>().AsNoTracking()];
