@@ -5,9 +5,9 @@ using System.Collections.Concurrent;
 
 namespace Starter_Kit.Infrastructure.Persistence.Repositories;
 
-public class UnitOfWork(ApplicationDbContext context) : IUnitOfWork
+public class UnitOfWork(StarterKitDbContext context) : IUnitOfWork
 {
-    private readonly ApplicationDbContext _context = context;
+    private readonly StarterKitDbContext _context = context;
     private readonly ConcurrentDictionary<Type, object> _repositories = new();
     private IDbContextTransaction? _transaction;
 
