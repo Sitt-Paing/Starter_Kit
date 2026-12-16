@@ -49,7 +49,7 @@ Starter_Kit/
 │   │   └── AuthService.cs
 │   ├── Persistence/
 │   │   ├── Configurations/RefreshTokenConfiguration.cs
-│   │   ├── Context/ApplicationDbContext.cs
+│   │   ├── Context/StarterKitDbContext.cs
 │   │   ├── Interceptors/AuditableEntityInterceptor.cs
 │   │   └── Repositories/
 │   │       ├── RepositoryBase.cs
@@ -58,7 +58,9 @@ Starter_Kit/
 └── Starter_Kit.Api/
     ├── Common/
     │   ├── ApiResponse.cs
-    │   └── HttpContextExtensions.cs
+    │   └── Extensions/
+    │       ├── HttpContextExtensions.cs
+    │       └── ServiceCollectionExtension.cs
     ├── Controllers/
     │   └── AuthController.cs
     ├── Middlewares/
@@ -76,6 +78,7 @@ Client Request
   ──▶ GlobalExceptionHandler       (Error အားလုံး ဖမ်းပေးမယ် — အပေါ်ဆုံး)
   ──▶ OpenAPI / Scalar             (/docs/scalar, /openapi/v1.json)
   ──▶ UseHttpsRedirection
+  ──▶ UseCors("DefaultCors")
   ──▶ ResponseWrapperMiddleware    (Controller response တွေကို auto-wrap လုပ်ပေးမယ်)
   ──▶ UseAuthentication            (JWT Token စစ်မယ်)
   ──▶ UseAuthorization             ([Authorize] / Role စစ်မယ်)
@@ -131,8 +134,8 @@ dotnet run --project Starter_Kit.Api
 - `BaseEntity<TId>` (Audit မလိုသော table) သို့မဟုတ် `BaseAuditableEntity<TId>` (`CreatedOn/By`, `UpdatedOn/By`, `DeletedOn/By` ပါသော table) ကို inherit ယူ၍ Entity ရေးပါ။
 - Migration run ရန် (`Starter_Kit.Api` တွင် `Microsoft.EntityFrameworkCore.Design` ရှိရန်လိုသည်):
 ```powershell
-dotnet ef migrations add InitialCreate --project Starter_Kit.Infrastructure --startup-project Starter_Kit.Api --output-dir Persistence/Migrations
-dotnet ef database update --project Starter_Kit.Infrastructure --startup-project Starter_Kit.Api
+dotnet ef migrations add InitialCreate --context StarterKitDbContext --project Starter_Kit.Infrastructure --startup-project Starter_Kit.Api --output-dir Persistence/Migrations
+dotnet ef database update --context StarterKitDbContext --project Starter_Kit.Infrastructure --startup-project Starter_Kit.Api
 ```
 
 ### Option B: DB-First (`Scaffold-DbContext`)
@@ -143,7 +146,7 @@ dotnet ef dbcontext scaffold "Name=ConnectionStrings:DefaultConnection" Microsof
   --startup-project Starter_Kit.Api `
   --output-dir ../Starter_Kit.Domain/Entities `
   --namespace Starter_Kit.Domain.Entities `
-  --context ApplicationDbContext `
+  --context StarterKitDbContext `
   --context-dir Persistence/Context `
   --context-namespace Starter_Kit.Infrastructure.Persistence.Context `
   --no-onconfiguring `
@@ -163,7 +166,7 @@ dotnet ef dbcontext scaffold "Name=ConnectionStrings:DefaultConnection" Microsof
 Feature အသစ်တစ်ခု ထည့်တိုင်း `IProductRepository`, `ProductRepository` များ ထပ်မရေးရစေရန် **Fixed Generic Repository (`IRepositoryBase<T>`)** နှင့် **`IUnitOfWork`** ကို အသေတည်ဆောက်ထားပါသည်။
 
 - **`IRepositoryBase<T> where T : class`:** Entity မှန်သမျှ (Code-First ရော Scaffolded ရော) အားလုံးအတွက် အသုံးပြုနိုင်ပါသည်။
-- **`IUnitOfWork.Repository<T>()`:** Request တစ်ခုအတွင်း `ConcurrentDictionary` ဖြင့် repo instance ကို cache လုပ်ထားပြီး တူညီသော `ApplicationDbContext` ကို မျှသုံးပေးပါသည်။
+- **`IUnitOfWork.Repository<T>()`:** Request တစ်ခုအတွင်း `ConcurrentDictionary` ဖြင့် repo instance ကို cache လုပ်ထားပြီး တူညီသော `StarterKitDbContext` ကို မျှသုံးပေးပါသည်။
 
 ### အဓိက Methods များ
 | Category | Methods |
@@ -278,7 +281,7 @@ Controller action တိုင်းတွင် `DefaultResponseModel` လိ�
 |---|---|---|
 | `KeyNotFoundException` | `404` | `ex.Message` (သို့ `"The requested resource was not found."`) |
 | `ArgumentException` | `400` | `ex.Message` (သို့ `"Invalid request."`) |
-| `UnauthorizedAccessException` | `401` | `"You are not authorized to access this resource."` |
+| `UnauthorizedAccessException` | `401` | `ex.Message` (သို့ `"You are not authorized to access this resource."`) |
 | `DbUpdateConcurrencyException` | `409` | `"The record was modified by another user. Please refresh and try again."` |
 | `DbUpdateException` | `409` | `"Unable to save changes due to a data conflict."` |
 | `TimeoutException` | `504` | `"The request timed out. Please try again."` |
@@ -319,7 +322,7 @@ Controller action တိုင်းတွင် `DefaultResponseModel` လိ�
 
 <br/>
 
-- `Program.cs` တွင် Development environment အတွက် `app.MapOpenApi()` နှင့် `app.MapScalarApiReference("/docs/scalar")` ကို ချိတ်ထားပါသည်။
+- `Program.cs` တွင် `AddOpenApiDoc()` (Bearer JWT Auth scheme ပါဝင်)၊ `app.MapOpenApi()` နှင့် `app.MapScalarApiReference("/docs/scalar")` တို့ကို ချိတ်ထားပါသည်။
 - `Starter_Kit.Api.csproj` တွင် `<GenerateDocumentationFile>true</GenerateDocumentationFile>` ဖွင့်ထားသောကြောင့် Controller action များအပေါ်တွင် XML comments (`/// <summary>...</summary>`) ရေးလိုက်ရုံဖြင့် Scalar UI (`/docs/scalar`) တွင် description များ အလိုအလျောက် ပေါ်လာပါမည်။
 
 ```csharp
@@ -348,7 +351,7 @@ public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] in
    }
    ```
 2. **DbContext &amp; Config (`Starter_Kit.Infrastructure/Persistence/`):**
-   - `ApplicationDbContext` ထဲတွင် `public DbSet<Product> Products => Set<Product>();` ထည့်ပါ။
+   - `StarterKitDbContext` ထဲတွင် `public DbSet<Product> Products => Set<Product>();` ထည့်ပါ။
    - လိုအပ်ပါက `Configurations/ProductConfiguration.cs` (`IEntityTypeConfiguration<Product>`) ရေးပါ (auto-apply ဖြစ်သည်)။
 3. **Service (`Starter_Kit.Application/`):**
    - `Interfaces/IProductService.cs` နှင့် `Services/ProductService.cs` ရေး၍ `IUnitOfWork` ကို inject လုပ်သုံးပါ။
