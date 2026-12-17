@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.WebUtilities;
 using Starter_Kit.Api.Common;
-using Starter_Kit.Api.Common.Extensions;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Starter_Kit.Api.Middlewares;
@@ -11,7 +11,8 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
     public async Task InvokeAsync(HttpContext context)
@@ -53,17 +54,16 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
             }
 
             string bodyText = await new StreamReader(memoryStream).ReadToEndAsync();
-            string? customMessage = context.Items[HttpContextExtensions.ResponseMessageKey] as string;
             bool isSuccess = statusCode is >= 200 and < 300;
 
-            (object? data, string message) = ParseBody(bodyText, isJson, isPlainText, isSuccess, statusCode, customMessage);
+            (object? data, string message) = ParseBody(bodyText, isJson, isPlainText, isSuccess, statusCode);
 
             ApiResponse wrapped = new()
             {
                 Success = isSuccess,
                 Code = statusCode,
-                Data = data,
-                Message = message
+                Message = message,
+                Data = data
             };
 
             string wrappedJson = JsonSerializer.Serialize(wrapped, JsonOptions);
@@ -84,10 +84,9 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
         bool isJson,
         bool isPlainText,
         bool isSuccess,
-        int statusCode,
-        string? customMessage)
+        int statusCode)
     {
-        string fallback = customMessage ?? GetDefaultMessage(statusCode);
+        string fallback = GetDefaultMessage(statusCode);
 
         if (string.IsNullOrWhiteSpace(bodyText))
         {
@@ -96,7 +95,7 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
 
         if (isPlainText)
         {
-            return (null, customMessage ?? bodyText);
+            return (null, bodyText);
         }
 
         if (isJson)
@@ -105,7 +104,7 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
 
             if (element.ValueKind == JsonValueKind.String)
             {
-                return (null, customMessage ?? element.GetString() ?? fallback);
+                return (null, element.GetString() ?? fallback);
             }
 
             // ASP.NET Core ValidationProblemDetails / ProblemDetails (4xx/5xx)
@@ -119,7 +118,7 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
                     ? errorsProp
                     : element;
 
-                return (errorData, customMessage ?? title ?? fallback);
+                return (errorData, string.IsNullOrWhiteSpace(title) ? fallback : title);
             }
 
             return (element, fallback);
@@ -130,7 +129,7 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
 
     private static string GetDefaultMessage(int statusCode) => statusCode switch
     {
-        StatusCodes.Status200OK => "Success",
+        StatusCodes.Status200OK => "Success.",
         StatusCodes.Status201Created => "Created successfully.",
         StatusCodes.Status400BadRequest => "Bad request.",
         StatusCodes.Status401Unauthorized => "Unauthorized.",
@@ -139,7 +138,7 @@ public class ResponseWrapperMiddleware(RequestDelegate next)
         StatusCodes.Status409Conflict => "Conflict.",
         StatusCodes.Status500InternalServerError => "An unexpected error occurred. Please try again later.",
         _ => statusCode is >= 200 and < 300
-            ? "Success"
+            ? "Success."
             : ReasonPhrases.GetReasonPhrase(statusCode) is { Length: > 0 } phrase ? phrase : "Request failed."
     };
 }
