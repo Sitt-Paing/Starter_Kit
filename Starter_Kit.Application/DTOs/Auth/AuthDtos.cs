@@ -1,10 +1,12 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Starter_Kit.Application.DTOs.Auth;
 
 public record RegisterRequest(
     [Required] string UserName,
-    [Required, EmailAddress] string Email,
+    [EmailAddress] string? Email,
+    string? PhoneNumber,
     [Required, MinLength(6)] string Password);
 
 public record LoginRequest(
@@ -17,11 +19,15 @@ public record RefreshTokenRequest(
 public record RevokeTokenRequest(
     [Required] string RefreshToken);
 
+public record AuthUserResponse(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("userName")] string UserName,
+    [property: JsonPropertyName("email")] string? Email,
+    [property: JsonPropertyName("phoneNumber")] string? PhoneNumber,
+    [property: JsonPropertyName("user_role")] string UserRole);
+
 public record AuthResponse(
-    string AccessToken,
-    DateTime AccessTokenExpiresAt,
-    string RefreshToken,
-    DateTime RefreshTokenExpiresAt,
-    string UserId,
-    string UserName,
-    IList<string> Roles);
+    [property: JsonPropertyName("access_token")] string AccessToken,
+    [property: JsonPropertyName("refresh_token")] string RefreshToken,
+    [property: JsonPropertyName("expiration")] int Expiration,
+    [property: JsonPropertyName("user")] AuthUserResponse User);
