@@ -131,7 +131,7 @@ Feature အသစ်တိုင်းအတွက် Repository class အသစ
   - `Get()`, `GetAsync()`, `GetAsync(predicate)`, `GetAsync(predicate, orderBy, includeString, disabledTracking)`
   - `GetAsync(predicate, orderBy, includes, disabledTracking)`
   - `GetPaginationAsync(orderBy, includes, skip, take, disabledTracking)` *(2 overloads)*
-  - `GetPagedAsync(pageNumber, pageSize, predicate, orderBy, includes, disabledTracking)` → `PageResult<T>` *(auto-clamps `pageNumber < 1` -> `1`, `pageSize < 1` -> `10`)*
+  - `GetPagedAsync(pageNumber, pageSize, predicate, orderBy, includes, disabledTracking)` → `PageResult<T>` *(auto-clamps `pageNumber < 1` -> `1`, `pageSize < 1` -> `20`)*
   - `GetByIdAsync(key)` / `GetByIdAsync(params keys)`
   - `GetFirstAsync(predicate)` / `GetFirstAsync(predicate, orderBy, disabledTracking)`
   - `GetLastAsync(orderBy, predicate, disabledTracking)` *(orderBy required to prevent EF runtime error)*
