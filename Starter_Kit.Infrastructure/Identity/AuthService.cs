@@ -21,7 +21,8 @@ public class AuthService(
         IdentityUser user = new()
         {
             UserName = request.UserName,
-            Email = request.Email
+            Email = request.Email,
+            PhoneNumber = request.PhoneNumber
         };
 
         IdentityResult result = await userManager.CreateAsync(user, request.Password);
@@ -92,8 +93,8 @@ public class AuthService(
 
         await unitOfWork.SaveAsync();
 
-        (string accessToken, DateTime accessExpiresAt) = jwtTokenService.GenerateAccessToken(user.Id, user.UserName!, roles);
-        return new AuthResponse(accessToken, accessExpiresAt, newRawRefreshToken, refreshExpiresAt, user.Id, user.UserName!, roles);
+        (string accessToken, _) = jwtTokenService.GenerateAccessToken(user.Id, user.UserName!, roles);
+        return BuildAuthResponse(accessToken, newRawRefreshToken, user, roles);
     }
 
     public async Task RevokeTokenAsync(string userId, string refreshToken)
@@ -121,7 +122,7 @@ public class AuthService(
 
     private async Task<AuthResponse> IssueTokensAsync(IdentityUser user, IList<string> roles)
     {
-        (string accessToken, DateTime accessExpiresAt) = jwtTokenService.GenerateAccessToken(user.Id, user.UserName!, roles);
+        (string accessToken, _) = jwtTokenService.GenerateAccessToken(user.Id, user.UserName!, roles);
         string rawRefreshToken = jwtTokenService.GenerateRefreshToken();
         DateTime refreshExpiresAt = DateTime.UtcNow.AddDays(_jwt.RefreshTokenExpirationDays);
 
@@ -134,6 +135,26 @@ public class AuthService(
 
         await unitOfWork.SaveAsync();
 
-        return new AuthResponse(accessToken, accessExpiresAt, rawRefreshToken, refreshExpiresAt, user.Id, user.UserName!, roles);
+        return BuildAuthResponse(accessToken, rawRefreshToken, user, roles);
+    }
+
+    private AuthResponse BuildAuthResponse(
+        string accessToken,
+        string refreshToken,
+        IdentityUser user,
+        IList<string> roles)
+    {
+        AuthUserResponse userResponse = new(
+            user.Id,
+            user.UserName ?? string.Empty,
+            user.Email,
+            user.PhoneNumber,
+            roles.FirstOrDefault() ?? string.Empty);
+
+        return new AuthResponse(
+            accessToken,
+            refreshToken,
+            _jwt.AccessTokenExpirationMinutes,
+            userResponse);
     }
 }
