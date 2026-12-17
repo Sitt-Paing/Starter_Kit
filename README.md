@@ -347,7 +347,7 @@ Controller action တိုင်းတွင် `DefaultResponseModel` လိ�
 ```csharp
 /// <summary>Get paginated list of active products.</summary>
 [HttpGet]
-public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int size = 10) { ... }
+public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int size = 20) { ... }
 ```
 
 </details>
@@ -393,7 +393,7 @@ public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] in
    public class ProductsController(ProductService productService) : ControllerBase
    {
        [HttpGet]
-       public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
+       public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 20)
            => Ok(await productService.GetPagedAsync(pageNumber, pageSize));
    }
    ```
