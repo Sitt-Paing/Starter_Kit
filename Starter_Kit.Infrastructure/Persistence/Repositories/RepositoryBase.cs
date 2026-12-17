@@ -46,7 +46,7 @@ public class RepositoryBase<T>(StarterKitDbContext context) : IRepositoryBase<T>
     public async Task<IReadOnlyList<T>> GetPaginationAsync(
         Func<IQueryable<T>, IOrderedQueryable<T>> orderBy,
         List<Expression<Func<T, object>>>? includes = null,
-        int skip = 0, int take = 10,
+        int skip = 0, int take = 20,
         bool disabledTracking = true)
     {
         IQueryable<T> query = BuildQuery(includes: includes, disabledTracking: disabledTracking);
@@ -57,7 +57,7 @@ public class RepositoryBase<T>(StarterKitDbContext context) : IRepositoryBase<T>
         Expression<Func<T, bool>> predicate,
         Func<IQueryable<T>, IOrderedQueryable<T>> orderBy,
         List<Expression<Func<T, object>>>? includes = null,
-        int skip = 0, int take = 10,
+        int skip = 0, int take = 20,
         bool disabledTracking = true)
     {
         IQueryable<T> query = BuildQuery(predicate, includes: includes, disabledTracking: disabledTracking);
@@ -73,7 +73,7 @@ public class RepositoryBase<T>(StarterKitDbContext context) : IRepositoryBase<T>
         bool disabledTracking = true)
     {
         pageNumber = pageNumber < 1 ? 1 : pageNumber;
-        pageSize = pageSize < 1 ? 10 : pageSize;
+        pageSize = pageSize < 1 ? 20 : pageSize;
 
         IQueryable<T> query = BuildQuery(predicate, includes: includes, disabledTracking: disabledTracking);
 
