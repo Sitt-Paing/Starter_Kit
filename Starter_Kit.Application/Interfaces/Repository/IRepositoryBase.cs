@@ -27,14 +27,14 @@ public interface IRepositoryBase<T> where T : class
     Task<IReadOnlyList<T>> GetPaginationAsync(
         Func<IQueryable<T>, IOrderedQueryable<T>> orderBy,
         List<Expression<Func<T, object>>>? includes = null,
-        int skip = 0, int take = 10,
+        int skip = 0, int take = 20,
         bool disabledTracking = true);
 
     Task<IReadOnlyList<T>> GetPaginationAsync(
         Expression<Func<T, bool>> predicate,
         Func<IQueryable<T>, IOrderedQueryable<T>> orderBy,
         List<Expression<Func<T, object>>>? includes = null,
-        int skip = 0, int take = 10,
+        int skip = 0, int take = 20,
         bool disabledTracking = true);
 
     Task<PageResult<T>> GetPagedAsync(
