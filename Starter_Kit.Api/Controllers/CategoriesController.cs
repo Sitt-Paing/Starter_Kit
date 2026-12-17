@@ -14,7 +14,7 @@ public class CategoriesController(CategoryService categoryService) : ControllerB
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 10,
+        [FromQuery] int pageSize = 20,
         [FromQuery] string? search = null)
         => Ok(await categoryService.GetPagedAsync(pageNumber, pageSize, search));
 
