@@ -26,10 +26,11 @@ Starter_Kit/
 │   └── IMPLEMENTATION_PLAN.md
 ├── Starter_Kit.Domain/
 │   ├── Common/
-│   │   ├── BaseEntity.cs                 # Optional base class (Code-First)
+│   │   ├── BaseEntity.cs                 # Optional base class (Code-First, Id order -1)
 │   │   ├── BaseAuditableEntity.cs        # Optional audit base class (Code-First)
 │   │   └── PageResult.cs                 # Pagination result model
 │   └── Entities/
+│       ├── Category.cs                   # Sample master entity
 │       └── RefreshToken.cs               # Refresh token entity (SHA-256 hash)
 ├── Starter_Kit.Application/
 │   ├── DTOs/Auth/AuthDtos.cs
@@ -40,7 +41,9 @@ Starter_Kit/
 │   │   └── Repository/
 │   │       ├── IRepositoryBase.cs
 │   │       └── IUnitOfWork.cs
-│   └── DependencyInjection.cs            # AddApplication()
+│   ├── Services/
+│   │   └── CategoryService.cs            # Sample CRUD service (auto-registered)
+│   └── DependencyInjection.cs            # AddApplication() (*Service auto-DI)
 ├── Starter_Kit.Infrastructure/
 │   ├── Auth/
 │   │   ├── JwtSettings.cs
@@ -59,10 +62,10 @@ Starter_Kit/
     ├── Common/
     │   ├── ApiResponse.cs
     │   └── Extensions/
-    │       ├── HttpContextExtensions.cs
     │       └── ServiceCollectionExtension.cs
     ├── Controllers/
-    │   └── AuthController.cs
+    │   ├── AuthController.cs
+    │   └── CategoriesController.cs       # Sample master CRUD controller
     ├── Middlewares/
     │   ├── GlobalExceptionHandler.cs
     │   └── ResponseWrapperMiddleware.cs
@@ -241,17 +244,17 @@ Controller action တိုင်းတွင် `DefaultResponseModel` လိ�
 {
   "success": true,
   "code": 200,
-  "data": { ... },
-  "message": "Success"
+  "message": "Success.",
+  "data": { ... }
 }
 ```
 
 ### Controller ရေးနည်း နှင့် Client ရရှိမည့် ရလဒ်
 | Controller Return | HTTP | `message` | `data` |
 |---|---|---|---|
-| `return Ok(dto);` | `200` | `"Success"` | `dto` |
-| `return CreatedAtAction(..., dto);` | `201` | `"Created successfully."` | `dto` |
-| `HttpContext.SetResponseMessage("Approved."); return Ok(dto);` | `200` | `"Approved."` | `dto` |
+| `return Ok(data);` | `200` | `"Success."` | `data` |
+| `return CreatedAtAction(..., data);` | `201` | `"Created successfully."` | `data` |
+| `return Ok("Token revoked successfully.");` | `200` | `"Token revoked successfully."` | `null` |
 | `return BadRequest("Email already exists.");` | `400` | `"Email already exists."` | `null` |
 | DTO `[Required]` validation fail | `400` | `"One or more validation errors occurred."` | `{ "Field": [...] }` |
 | `return NotFound();` / `Unauthorized()` | `404` / `401` | `"Not found."` / `"Unauthorized."` | `null` |
@@ -296,7 +299,23 @@ Controller action တိုင်းတွင် `DefaultResponseModel` လိ�
 
 <br/>
 
-`IdentityDbContext<IdentityUser>` (`AspNetUsers`, `AspNetRoles`, ...) + **JWT Access Token (15m)** + **Refresh Token (7d, SHA-256 Hash in `RefreshTokens` table)** ကို ထည့်သွင်းထားပါသည်။
+`IdentityDbContext<IdentityUser>` (`AspNetUsers`, `AspNetRoles`, ...) + **JWT Access Token (30m)** + **Refresh Token (7d, SHA-256 Hash in `RefreshTokens` table)** ကို ထည့်သွင်းထားပါသည်။
+
+### Login / Refresh Response Data Format
+```json
+{
+  "access_token": "eyJhbGciOi...",
+  "refresh_token": "...",
+  "expiration": 30,
+  "user": {
+    "id": "...",
+    "userName": "devadmin",
+    "email": "devadmin@gmail.com",
+    "phoneNumber": null,
+    "user_role": ""
+  }
+}
+```
 
 ### Security Features
 - **Token Rotation:** `/api/auth/refresh` ခေါ်တိုင်း Refresh Token အဟောင်းကို revoke (`RevokedAt`, `ReplacedByTokenHash`) လုပ်ပြီး token အသစ်ထုတ်ပေးသည်။
@@ -340,11 +359,11 @@ public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] in
 
 <br/>
 
-ဥပမာ — `Product` feature အသစ်တစ်ခု ထည့်မည်ဆိုပါက အဆင့် ၅ ဆင့်သာ လုပ်ရန်လိုပါသည် (**Repository class အသစ် ရေးစရာမလိုပါ**):
+ဥပမာ — `Product` feature အသစ်တစ်ခု ထည့်မည်ဆိုပါက အဆင့် ၄ ဆင့်သာ လုပ်ရန်လိုပါသည် (**Repository class အသစ်၊ Service Interface အသစ်၊ Manual DI register လုပ်စရာမလိုပါ**):
 
 1. **Entity (`Starter_Kit.Domain/Entities/Product.cs`):**
    ```csharp
-   public class Product : BaseAuditableEntity<Guid>
+   public class Product : BaseAuditableEntity<int>
    {
        public string Name { get; set; } = string.Empty;
        public decimal Price { get; set; }
@@ -353,23 +372,29 @@ public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] in
 2. **DbContext &amp; Config (`Starter_Kit.Infrastructure/Persistence/`):**
    - `StarterKitDbContext` ထဲတွင် `public DbSet<Product> Products => Set<Product>();` ထည့်ပါ။
    - လိုအပ်ပါက `Configurations/ProductConfiguration.cs` (`IEntityTypeConfiguration<Product>`) ရေးပါ (auto-apply ဖြစ်သည်)။
-3. **Service (`Starter_Kit.Application/`):**
-   - `Interfaces/IProductService.cs` နှင့် `Services/ProductService.cs` ရေး၍ `IUnitOfWork` ကို inject လုပ်သုံးပါ။
-4. **DI Registration (`Starter_Kit.Application/DependencyInjection.cs`):**
+3. **Service (`Starter_Kit.Application/Services/ProductService.cs`):**
+   - Class အမည်ကို `Service` ဖြင့် ဆုံးအောင်ပေးပါ — `AddApplication()` က `TryAddScoped` ဖြင့် **အလိုအလျောက် register** လုပ်ပေးသည်။ (`Singleton`/`Transient` လိုအပ်မှသာ `Starter_Kit.Application/DependencyInjection.cs` အပေါ်ပိုင်းတွင် override ၁ ကြောင်း ရေးပါ။)
    ```csharp
-   services.AddScoped<IProductService, ProductService>();
+   public class ProductService(IUnitOfWork unitOfWork)
+   {
+       public Task<PageResult<Product>> GetPagedAsync(int pageNumber, int pageSize)
+           => unitOfWork.Repository<Product>().GetPagedAsync(
+               pageNumber, pageSize,
+               x => !x.DeletedOn.HasValue,
+               q => q.OrderByDescending(x => x.CreatedOn));
+   }
    ```
-5. **Controller (`Starter_Kit.Api/Controllers/ProductsController.cs`):**
-   - `DefaultResponseModel` မသုံးဘဲ raw DTO သာ return ပြန်ပါ:
+4. **Controller (`Starter_Kit.Api/Controllers/ProductsController.cs`):**
+   - `DefaultResponseModel` မသုံးဘဲ raw data သာ return ပြန်ပါ (`ResponseWrapperMiddleware` က auto wrap ပေးသည်):
    ```csharp
    [ApiController]
    [Route("api/[controller]")]
    [Authorize]
-   public class ProductsController(IProductService productService) : ControllerBase
+   public class ProductsController(ProductService productService) : ControllerBase
    {
        [HttpGet]
-       public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int size = 10)
-           => Ok(await productService.GetPagedAsync(page, size));
+       public async Task<IActionResult> GetAll([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
+           => Ok(await productService.GetPagedAsync(pageNumber, pageSize));
    }
    ```
 
