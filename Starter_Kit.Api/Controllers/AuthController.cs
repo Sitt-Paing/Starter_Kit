@@ -14,26 +14,17 @@ public class AuthController(
     /// <summary>Register a new user and return access and refresh tokens.</summary>
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
-    {
-        AuthResponse result = await authService.RegisterAsync(request);
-        return Ok(result);
-    }
+        => Ok(await authService.RegisterAsync(request));
 
     /// <summary>Authenticate a user and return access and refresh tokens.</summary>
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
-    {
-        AuthResponse result = await authService.LoginAsync(request);
-        return Ok(result);
-    }
+        => Ok(await authService.LoginAsync(request));
 
     /// <summary>Rotate a valid refresh token and issue a new access/refresh token pair.</summary>
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request)
-    {
-        AuthResponse result = await authService.RefreshTokenAsync(request.RefreshToken);
-        return Ok(result);
-    }
+        => Ok(await authService.RefreshTokenAsync(request.RefreshToken));
 
     /// <summary>Revoke the specified refresh token for the current user (single-device logout).</summary>
     [Authorize]
@@ -57,11 +48,5 @@ public class AuthController(
     [Authorize]
     [HttpGet("me")]
     public IActionResult Me()
-    {
-        return Ok(new
-        {
-            currentUserService.UserId,
-            currentUserService.UserName
-        });
-    }
+        => Ok(new { currentUserService.UserId, currentUserService.UserName });
 }
