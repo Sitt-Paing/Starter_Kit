@@ -72,6 +72,9 @@ public class RepositoryBase<T>(StarterKitDbContext context) : IRepositoryBase<T>
         List<Expression<Func<T, object>>>? includes = null,
         bool disabledTracking = true)
     {
+        pageNumber = pageNumber < 1 ? 1 : pageNumber;
+        pageSize = pageSize < 1 ? 10 : pageSize;
+
         IQueryable<T> query = BuildQuery(predicate, includes: includes, disabledTracking: disabledTracking);
 
         int totalRecords = await query.CountAsync();
